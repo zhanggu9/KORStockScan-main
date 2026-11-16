@@ -64,3 +64,26 @@ def test_should_send_crisis_risk_alert_blocks_outside_slots(tmp_path):
     assert allowed is False
     assert reason == "outside_alert_slot"
     assert slot is None
+
+
+def test_telegram_quiet_hours_block_only_one_to_six_am():
+    def allowed(hour):
+        return crisis_monitor.is_telegram_send_allowed(
+            datetime(2026, 11, 11, hour, 30, tzinfo=crisis_monitor.KST)
+        )
+
+    assert [hour for hour in range(24) if not allowed(hour)] == [1, 2, 3, 4, 5]
+    assert allowed(0) and allowed(6) and allowed(12) and allowed(23)
+
+
+def test_legacy_alert_mode_follows_quiet_hours(tmp_path):
+    state_path = tmp_path / "state.json"
+    daytime = datetime(2026, 11, 11, 12, 0, tzinfo=crisis_monitor.KST)
+    night = datetime(2026, 11, 11, 3, 0, tzinfo=crisis_monitor.KST)
+
+    assert crisis_monitor.should_send_crisis_risk_alert(
+        daytime, path=state_path, throttle_enabled=False
+    ) == (True, "legacy_time_allowed", None)
+    assert crisis_monitor.should_send_crisis_risk_alert(
+        night, path=state_path, throttle_enabled=False
+    ) == (False, "legacy_quiet_hours", None)
