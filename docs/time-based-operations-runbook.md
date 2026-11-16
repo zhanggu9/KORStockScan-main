@@ -373,6 +373,7 @@ PYTHONPATH=. .venv/bin/python -m src.engine.scalping.scanner_scheduler_replay
 
 | env var | 효과 | 사용 기준 |
 | --- | --- | --- |
+| `KORSTOCKSCAN_RUNTIME_PROFILE=local` | AWS 인프라 의존만 제거한다: `entry_price` Bedrock 전용 route와 `holding_flow` Bedrock fallback을 끄고 OpenAI 경로를 쓰며, bot daemon health detector를 기본 비활성화한다. 미지정 또는 `aws`는 서버 동작 그대로다 | AWS 서버가 아닌 운영자 PC에서만 사용한다. 서버에는 설정하지 않는다. 주문 권한, guard, threshold는 바꾸지 않는다. 계약은 [Local Runtime](./local-runtime.md) |
 | `KORSTOCKSCAN_ERROR_DETECTOR_ENABLED=false` | bot daemon health detector 비활성화 | detector 자체 장애로 bot 기동을 방해하거나 명시적 운영자 일시 중지 요청이 있을 때 임시 차단. 재개 시 env override를 제거하거나 `true` |
 | `KORSTOCKSCAN_ERROR_DETECTOR_DAEMON_INTERVAL_SEC=<sec>` | bot daemon 실행 주기 변경 | alert 과다/부하 조정이 필요할 때 |
 | `KORSTOCKSCAN_ERROR_DETECTOR_BOT_EXPECTED_RUNTIME_WINDOW_ENABLED=false` | `process_health`의 bot expected runtime window gate 비활성화 | 24시간 bot 운영으로 바뀐 경우에만 사용 |

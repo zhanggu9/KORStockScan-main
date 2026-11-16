@@ -10,6 +10,14 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.append(PROJECT_ROOT)
 
+# On the server the web process gets its env from systemd and never reads
+# .env; that stays true for the default aws profile.  On a workstation
+# (KORSTOCKSCAN_RUNTIME_PROFILE=local) the operator's .env is the only place
+# widget keys and provider keys live, so it is applied before engine imports.
+from src.utils.runtime_profile import PROFILE_LOCAL, bootstrap_if_local
+
+RUNTIME_PROFILE = bootstrap_if_local()
+
 from src.engine.sniper_strength_observation_report import build_strength_momentum_report
 from src.engine.sniper_entry_pipeline_report import build_entry_pipeline_flow_report
 from src.engine.sniper_performance_tuning_report import (
@@ -4129,4 +4137,11 @@ if __name__ == "__main__":
         "yes",
         "y",
     }
-    app.run(host="0.0.0.0", port=5000, debug=debug_enabled)
+    # The server binds every interface because nginx/EC2 fronts it.  A
+    # workstation has no such front, and this app also serves the widget order
+    # endpoint, so the local profile stays on loopback unless told otherwise.
+    web_host = str(os.environ.get("KORSTOCKSCAN_WEB_HOST") or "").strip() or (
+        "127.0.0.1" if RUNTIME_PROFILE == PROFILE_LOCAL else "0.0.0.0"
+    )
+    web_port = int(str(os.environ.get("KORSTOCKSCAN_WEB_PORT") or "").strip() or 5000)
+    app.run(host=web_host, port=web_port, debug=debug_enabled)

@@ -310,6 +310,48 @@ export_runtime_source_provenance() {
     echo "📌 runtime source provenance: commit=$commit launcher_commit=$KORSTOCKSCAN_RUNTIME_LAUNCHER_GIT_COMMIT launcher_sha256=$KORSTOCKSCAN_RUNTIME_LAUNCHER_RUN_BOT_SHA256 launcher_loaded_at=$KORSTOCKSCAN_RUNTIME_LAUNCHER_LOADED_AT_KST source_root=$PROJECT_DIR source_dirty=$source_dirty started_at=$KORSTOCKSCAN_RUNTIME_STARTED_AT_KST"
 }
 
+RUNTIME_PROFILE_INHERITED="${KORSTOCKSCAN_RUNTIME_PROFILE:-}"
+RUNTIME_PROFILE_APPLIED_KEYS=""
+
+reset_runtime_profile_env() {
+    # This supervisor outlives child restarts.  Drop what the previous
+    # iteration's profile exported so editing .env (local <-> aws) takes effect
+    # on the next graceful restart instead of sticking to the first profile.
+    local key
+    for key in $RUNTIME_PROFILE_APPLIED_KEYS; do
+        unset "$key"
+    done
+    RUNTIME_PROFILE_APPLIED_KEYS=""
+    if [ -n "$RUNTIME_PROFILE_INHERITED" ]; then
+        export KORSTOCKSCAN_RUNTIME_PROFILE="$RUNTIME_PROFILE_INHERITED"
+    fi
+}
+
+apply_runtime_profile_env() {
+    # The provider block below is the AWS deployment contract and is exported
+    # unconditionally.  KORSTOCKSCAN_RUNTIME_PROFILE=local (process env or the
+    # project .env) replaces only the keys that need AWS-side infrastructure;
+    # src/utils/runtime_profile.py owns that list.  The default aws profile
+    # prints nothing, so the server env is left exactly as exported.
+    local profile_exports
+    if ! profile_exports="$(
+        PYTHONPATH=.. ../.venv/bin/python -m src.utils.runtime_profile --shell-exports
+    )"; then
+        echo "❌ runtime profile env 계산 실패: KORSTOCKSCAN_RUNTIME_PROFILE 값을 확인하세요 (aws|local)"
+        return 1
+    fi
+    if [ -z "$profile_exports" ]; then
+        return 0
+    fi
+    eval "$profile_exports"
+    RUNTIME_PROFILE_APPLIED_KEYS="$(
+        printf '%s\n' "$profile_exports" \
+            | sed -n 's/^export \([A-Z0-9_]*\)=.*/\1/p' \
+            | tr '\n' ' '
+    )"
+    echo "📌 runtime profile 적용: profile=${KORSTOCKSCAN_RUNTIME_PROFILE} entry_price_bedrock_route=${KORSTOCKSCAN_BEDROCK_ENTRY_PRICE_ROUTE_MODE} openai_bedrock_fallback_endpoints=${KORSTOCKSCAN_OPENAI_PRIMARY_BEDROCK_FALLBACK_ENDPOINTS} error_detector=${KORSTOCKSCAN_ERROR_DETECTOR_ENABLED}"
+}
+
 reset_runtime_policy_env_before_handoff() {
     # The supervisor is long-lived across graceful child restarts. Clear
     # startup-retired authority before loading the reviewed PREOPEN/operator
@@ -350,6 +392,7 @@ reset_runtime_policy_env_before_handoff() {
 # 무한 루프 시작
 while true; do
     echo "🚀 KORStockScan 스나이퍼 엔진을 시작합니다..."
+    reset_runtime_profile_env
 
     # Parser-compatibility bounds only. Runtime sizing authority is the central
     # five-tier allocator (10/15/20/25/25%, absolute cap 25%).
@@ -422,6 +465,7 @@ while true; do
     export KORSTOCKSCAN_SWING_INTRADAY_PROBE_MAX_OPEN=10
     export KORSTOCKSCAN_SWING_INTRADAY_PROBE_MAX_DAILY=30
     export KORSTOCKSCAN_SWING_INTRADAY_PROBE_MAX_PER_SYMBOL=1
+    apply_runtime_profile_env || exit 1
 
     THRESHOLD_RUNTIME_ENV="../data/threshold_cycle/runtime_env/threshold_runtime_env_$(TZ=Asia/Seoul date +%F).env"
     wait_for_threshold_runtime_env "$THRESHOLD_RUNTIME_ENV" || exit 1

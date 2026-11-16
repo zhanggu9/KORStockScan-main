@@ -100,17 +100,39 @@ def load_settings(config_path: Path | None = None) -> WidgetSettings:
     )
 
 
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def endpoint_transport_allowed(endpoint_url: str) -> bool:
+    """Require HTTPS, except for a server on this same machine.
+
+    The access and order keys travel in request headers, so a remote endpoint
+    must be HTTPS.  A loopback endpoint (the local widget stack, e.g. in WSL2)
+    never leaves the machine, so plain HTTP is accepted there and only there.
+    """
+
+    try:
+        parsed = urlsplit(str(endpoint_url or "").strip())
+        hostname = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
+    scheme = parsed.scheme.lower()
+    if scheme == "https":
+        return bool(parsed.netloc)
+    return scheme == "http" and hostname in LOOPBACK_HOSTS
+
+
 def validate_settings(settings: WidgetSettings) -> str | None:
     if not settings.endpoint_url or not settings.access_key:
         return "설정 필요"
-    if not settings.endpoint_url.lower().startswith("https://"):
+    if not endpoint_transport_allowed(settings.endpoint_url):
         return "HTTPS URL 필요"
     return None
 
 
 def order_endpoint_url(endpoint_url: str) -> str:
     parsed = urlsplit(str(endpoint_url or "").strip())
-    if parsed.scheme.lower() != "https" or not parsed.netloc:
+    if not endpoint_transport_allowed(endpoint_url) or not parsed.netloc:
         raise ValueError("invalid_order_endpoint")
     if not parsed.path.endswith("/api/widget/samsung-price"):
         raise ValueError("invalid_order_endpoint")

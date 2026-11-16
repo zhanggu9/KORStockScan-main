@@ -392,6 +392,35 @@ was rechecked at `2026-08-06T09:31:34+09:00` against upstream commit
 `kiwoom/core`, and the Postman collection. KRX uses unsuffixed `042660`; no
 NXT, auth, account, order, cancel, or continuation flow is added.
 
+## Local setup (no AWS)
+
+The same endpoints can be served from the operator's own machine, for example
+from WSL2 on the Windows PC that runs the widget. No nginx, gunicorn, systemd,
+or `/etc/korstockscan` key file is needed:
+
+```bash
+tools/local/widget_stack.sh start
+tools/local/widget_stack.sh status
+```
+
+`start` runs the Flask app on `127.0.0.1:5000` plus the read-only collectors
+defined in `deploy/systemd`, creates a random read-only access key at
+`data/runtime/local_widget_stack/widget_access.key`, and keeps the shared Kiwoom
+token cache valid while the bot is not running. `status` prints the endpoint,
+the key file path, and a live probe. Install the widget against it:
+
+```powershell
+.\Install-SamsungPriceWidget.ps1 -ApiUrl 'http://localhost:5000/api/widget/samsung-price' -AccessKey 'CONTENT-OF-widget_access.key'
+```
+
+Plain `http://` is accepted only for `localhost`/`127.0.0.1`; any other host
+still requires HTTPS. Order buttons stay disabled until an order key exists:
+`tools/local/widget_stack.sh start --enable-manual-orders` creates
+`widget_order.key`, and passing it as `-OrderAccessKey` enables real orders
+under the manual order contract above. See
+[`docs/local-runtime.md`](../../docs/local-runtime.md) for the full local
+runbook.
+
 ## Windows installation
 
 Copy this `tools/windows` directory to the Windows PC. Run PowerShell:

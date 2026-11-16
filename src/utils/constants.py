@@ -5793,6 +5793,13 @@ def _build_trading_rules() -> TradingConfig:
     env_openai_primary_bedrock_fallback_endpoints = _env_csv_tuple(
         "KORSTOCKSCAN_OPENAI_PRIMARY_BEDROCK_FALLBACK_ENDPOINTS"
     )
+    if env_openai_primary_bedrock_fallback_endpoints is not None and all(
+        str(endpoint).strip().lower() in {"none", "off"}
+        for endpoint in env_openai_primary_bedrock_fallback_endpoints
+    ):
+        # An empty value means "not configured" and keeps the default, so the
+        # local runtime profile needs an explicit way to say "no endpoint".
+        env_openai_primary_bedrock_fallback_endpoints = ()
     env_openai_primary_bedrock_fallback_family = _env_str(
         "KORSTOCKSCAN_OPENAI_PRIMARY_BEDROCK_FALLBACK_FAMILY"
     )

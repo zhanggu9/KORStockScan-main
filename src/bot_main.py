@@ -17,6 +17,17 @@ print(f"🔍 [DEBUG] .env 파일 존재: {os.path.exists(ENV_PATH)}")
 # .env 파일 강제 로드
 load_dotenv(ENV_PATH)
 
+# Resolve the deployment profile before any engine import: src.utils.constants
+# snapshots env-backed rules at import time.  Under run_bot.sh the launcher has
+# already exported the same values, so this only matters for a direct
+# `python bot_main.py` start.  The default aws profile changes nothing.
+if PROJECT_ROOT not in sys.path:
+    sys.path.append(PROJECT_ROOT)
+from src.utils.runtime_profile import bootstrap_runtime_environment
+
+RUNTIME_PROFILE = bootstrap_runtime_environment()
+print(f"🔍 [DEBUG] runtime profile: {RUNTIME_PROFILE}")
+
 # Log only whether the credential is configured.  Printing even a prefix leaks
 # sensitive material into terminal history, service logs, and monitoring output.
 print(

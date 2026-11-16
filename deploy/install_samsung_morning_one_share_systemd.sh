@@ -16,6 +16,15 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 2
 fi
 
+# shellcheck source=lib/systemd_render.sh
+. "$SCRIPT_DIR/lib/systemd_render.sh"
+# The unit files assume the server checkout path.  Elsewhere, install copies
+# rewritten for this checkout; on the server this is the source directory.
+SYSTEMD_DIR="$(korstockscan_prepare_systemd_dir "$(cd "$SCRIPT_DIR/.." && pwd)" "$SYSTEMD_DIR" "${UNITS[@]}")"
+if [[ "$SYSTEMD_DIR" != "$SCRIPT_DIR/systemd" ]]; then
+  trap '/bin/rm -rf "$SYSTEMD_DIR"' EXIT
+fi
+
 /bin/systemd-analyze verify "${UNITS[@]/#/$SYSTEMD_DIR/}"
 for unit in "${UNITS[@]}"; do
   /usr/bin/install -m 0644 "$SYSTEMD_DIR/$unit" "$TARGET_DIR/$unit"

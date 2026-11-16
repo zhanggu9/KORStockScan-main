@@ -34,3 +34,4 @@ pytest
 pyarrow
 duckdb
 pykrx
+python-dotenv

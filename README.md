@@ -178,6 +178,15 @@ cd src
 bash run_bot.sh
 ```
 
+AWS 서버가 아닌 운영자 PC(WSL2 포함)에서는 로컬 프로필로 실행합니다. Bedrock 전용 AI 경로, nginx·gunicorn·systemd 뒤의 위젯, 서버 경로에 고정된 유닛을 로컬에서 쓰는 방법은 [Local Runtime](docs/local-runtime.md)에 있습니다.
+
+```bash
+cp .env.example .env                 # OPENAI_API_KEY, KORSTOCKSCAN_RUNTIME_PROFILE=local
+tools/local/doctor.sh                # 로컬 실행 점검 (읽기 전용)
+tools/local/run_bot.sh               # 메인 봇
+tools/local/widget_stack.sh start    # 위젯 웹/API와 읽기 전용 수집기
+```
+
 장전 runtime env 생성과 상세 운영 명령은 [Time-Based Operations Runbook](docs/time-based-operations-runbook.md)을 따릅니다. 기본 진단은 다음과 같습니다.
 
 ```bash
@@ -194,6 +203,7 @@ PYTHONPATH=. .venv/bin/python -m src.engine.error_detector --mode full --dry-run
 | [Report Automation Traceability](docs/report-based-automation-traceability.md) | 장후 산출물, consumer와 apply 계약 |
 | [Threshold Cycle README](data/threshold_cycle/README.md) | PREOPEN apply plan과 runtime env |
 | [Widget Runbook](docs/widget-signal-auto-trading-runbook.md) | 위젯 매매 owner와 운영 계약 |
+| [Local Runtime](docs/local-runtime.md) | AWS 없이 실행하는 프로필, 위젯 로컬 스택, 권한 경계 |
 | [Episode Machines](docs/low-price-two-leg-machines.md) | 종목별 two-leg 에피소드 계약 |
 | [Stage2 Checklist](docs/checklists/README.md) | 날짜별 실행 항목 |
 

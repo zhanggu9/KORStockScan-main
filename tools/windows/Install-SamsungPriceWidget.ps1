@@ -1,13 +1,15 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^https://')]
+    # HTTPS is required, except for the local widget stack on this machine.
+    [ValidatePattern('^(https://|http://(localhost|127\.0\.0\.1)(:\d+)?/)')]
     [string]$ApiUrl,
 
     [Parameter(Mandatory = $true)]
     [string]$AccessKey,
 
-    [Parameter(Mandatory = $true)]
-    [string]$OrderAccessKey
+    # Optional: without it the widget stays read-only (order buttons disabled).
+    [Parameter(Mandatory = $false)]
+    [string]$OrderAccessKey = ''
 )
 
 $ErrorActionPreference = 'Stop'

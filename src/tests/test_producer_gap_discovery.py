@@ -10,7 +10,10 @@ from src.engine.automation import producer_gap_discovery as mod
 
 
 def test_project_root_resolves_repo_root_after_package_move():
-    assert mod.PROJECT_ROOT.name == "KORStockScan"
+    # The checkout directory name is not part of the contract: a workstation
+    # clone or git worktree is rarely named exactly like the server checkout.
+    assert mod.PROJECT_ROOT == Path(__file__).resolve().parents[2]
+    assert (mod.PROJECT_ROOT / "src" / "engine" / "automation").is_dir()
     assert mod.POST_SELL_DIR == mod.PROJECT_ROOT / "data" / "post_sell"
 
 
